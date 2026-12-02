@@ -31,6 +31,33 @@ Capybara.register_driver :rack_test_jp do |app|
 end
 Capybara.default_driver = :chromium
 
+# Capybara 3.40's ChromeDriver#reset! calls Storage.clearDataForOrigin with origin "*", which Chrome 158+
+# rejects ("* is not a valid URL"). Clear all cookies and each origin the tests use instead.
+# Remove once a Capybara release stops sending the wildcard.
+module ClearStorageForTestOrigins
+  private
+
+  def execute_cdp(cmd, params = {})
+    return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Network.clearBrowserCookies")
+    test_origins.each { |origin| super(cmd, params.merge(origin: origin)) }
+  end
+
+  def test_origins
+    [
+      Capybara.app_host,
+      "http://#{Capybara.server_host}:#{Capybara.server_port}",
+      "http://localhost:#{Capybara.server_port}"
+    ].compact.map do |url|
+      u = URI(url)
+      (u.port == u.default_port) ? "#{u.scheme}://#{u.host}" : "#{u.scheme}://#{u.host}:#{u.port}"
+    end.uniq
+  end
+end
+require "capybara/selenium/driver"
+Capybara::Selenium::Driver::ChromeDriver.prepend(ClearStorageForTestOrigins)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   include ServiceClassHelpers
   include MockUpholdResponses
