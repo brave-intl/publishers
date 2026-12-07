@@ -97,7 +97,7 @@
   "devDependencies": {
     "@babel/plugin-transform-class-properties": "8.1.5",
     "@babel/preset-react": "8.1.5",
-    "@swc/core": "^1.16.20",
+    "@swc/core": "^1.16.22",
     "@types/jest": "30.0.0",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
