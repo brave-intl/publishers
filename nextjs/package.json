@@ -55,7 +55,7 @@
     "@typescript-eslint/eslint-plugin": "8.72.2",
     "@typescript-eslint/parser": "8.72.2",
     "@types/react": "19.3.3",
-    "eslint-config-next": "16.5.0",
+    "eslint-config-next": "16.5.1",
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-simple-import-sort": "14.0.0",
