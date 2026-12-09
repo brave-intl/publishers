@@ -43,8 +43,8 @@
     "viem": "^2.57.7"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@faker-js/faker": "10.6.0",
     "@svgr/webpack": "8.1.0",
     "@tailwindcss/postcss": "^4.3.3",
