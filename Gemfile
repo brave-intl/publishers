@@ -26,7 +26,7 @@ gem "active_analytics"
 gem "activerecord-postgres_enum"
 
 # Use AWS gem for s3 uploads
-gem "aws-sdk-s3", "~> 1.239.0"
+gem "aws-sdk-s3", "~> 1.247.0"
 
 gem "bootstrap", "5.3.8"
 
@@ -42,7 +42,7 @@ gem "csv"
 # Authentication
 gem "devise", "~> 5.0"
 
-gem "dnsruby", "~> 1.70", require: false
+gem "dnsruby", "~> 2.0", require: false
 gem "domain_name"
 
 # HTTP library wrapper
@@ -56,7 +56,7 @@ gem "font-awesome-rails", "~> 4.7.0"
 gem "google-protobuf", "~> 4.0"
 
 # Make logs less mad verbose
-gem "lograge", "~> 0.15.0"
+gem "lograge", "~> 0.16.0"
 
 # Dependency for rails
 gem "nokogiri", ">= 1.16"
