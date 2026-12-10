@@ -12,7 +12,8 @@ RUN apt-get install -y nodejs \
   libtool \
   automake \
   libsodium23 \
-  libyaml-dev
+  libyaml-dev \
+  libvips
 
 RUN gem install bundler
 

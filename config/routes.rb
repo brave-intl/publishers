@@ -82,8 +82,6 @@ Rails.application.routes.draw do
       get :ensure_email
       post :ensure_email_confirm
     end
-
-    resources :site_banners, controller: "publishers/site_banners"
   end
 
   devise_for :publishers, only: :omniauth_callbacks, controllers: {omniauth_callbacks: "publishers/omniauth_callbacks"}
