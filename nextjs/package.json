@@ -20,9 +20,9 @@
   "dependencies": {
     "@brave/leo": "github:brave/leo#7cacfef7134a605e35de9bb95db4e85540b941bc",
     "@fontsource-variable/mulish": "^5.2.8",
-    "@fontsource/dm-mono": "5.3.0",
-    "@fontsource/inter": "5.3.0",
-    "@fontsource/poppins": "5.3.0",
+    "@fontsource/dm-mono": "5.3.1",
+    "@fontsource/inter": "5.3.1",
+    "@fontsource/poppins": "5.3.1",
     "@github/webauthn-json": "^2.1.1",
     "@solana-program/system": "^0.16.0",
     "@solana-program/token": "^0.18.0",
