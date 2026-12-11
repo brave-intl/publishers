@@ -359,9 +359,7 @@ class UpholdConnection < Oauth2::AuthorizationCodeBase
   # We will certainly want to reuse this to check
   # when a user's account has been flagged so
   # we need to handle not raising exceptions in that case.
-  def find_and_verify_uphold_user
-    result = connection_client.users.get
-
+  def find_and_verify_uphold_user(result = connection_client.users.get)
     case result
 
     when UpholdUser
@@ -389,8 +387,8 @@ class UpholdConnection < Oauth2::AuthorizationCodeBase
     end
   end
 
-  def find_and_verify_uphold_user!
-    result = find_and_verify_uphold_user
+  def find_and_verify_uphold_user!(user_response = connection_client.users.get)
+    result = find_and_verify_uphold_user(user_response)
 
     case result
     when UpholdUser
@@ -449,29 +447,70 @@ class UpholdConnection < Oauth2::AuthorizationCodeBase
     def create_new_connection!(publisher, access_token_response)
       access_expiration_time = access_token_response.expires_in.present? ? access_token_response.expires_in.seconds.from_now : nil
 
+      # 1.) Set core params/token values.
+      conn = UpholdConnection.new(
+        publisher_id: publisher.id,
+        uphold_access_parameters: access_token_response.to_json,
+        access_expiration_time: access_expiration_time,
+        uphold_verified: true,
+        default_currency: "BAT",
+        default_currency_confirmed_at: Time.now
+      )
+
+      # 2.) Uphold API calls that don't touch our database run before locking, keeping the lock short.
+      if !conn.has_deposit_capability?
+        raise CapabilityError.new(I18n.t(".publishers.uphold.create.limited_functionality"))
+      end
+      user_response = conn.connection_client.users.get
+
+      create_connection_record!(publisher, conn, user_response)
+    end
+
+    def in_use?(uphold_id)
+      UpholdConnection.where(uphold_id: uphold_id).joins(:publisher).where.not(publisher: {name: PublisherStatusUpdate::DELETED, email: nil, pending_email: nil}).count > 0
+    end
+
+    # The constant is defined on the publisher model because this should be applicable to any connection provider, not just Uphold.
+    def is_suspended?(uphold_id)
+      Publisher.suspended.joins(:uphold_connection).where(uphold_connection: {uphold_id: uphold_id}).count >= ::Publisher::MAX_SUSPENSIONS
+    end
+
+    def encryption_key(key: Rails.configuration.pub_secrets[:attr_encrypted_key])
+      # Truncating the key due to legacy OpenSSL truncating values to 32 bytes.
+      # New implementations should use [Rails.configuration.pub_secrets[:attr_encrypted_key]].pack("H*")
+      key.byteslice(0, 32)
+    end
+
+    private
+
+    # Serializes concurrent links of the same Uphold account so the in_use? check cannot race (app-level
+    # uniqueness only; uphold_id is deliberately not unique, see in_use? and is_suspended?). The lock is
+    # transaction-scoped: if this joins a caller's transaction it is held until the outermost commit or
+    # rollback, so a competing session can't pass in_use? before this row is visible. Try-lock (fail fast)
+    # avoids waiting while a caller may already hold row locks.
+    def lock_uphold_account!(uphold_id)
+      # Without a user id the response is an error, which find_and_verify_uphold_user! turns into the right exception.
+      return if uphold_id.blank?
+
+      lock_id = Zlib.crc32("uphold_account:#{uphold_id}")
+      unless connection.select_value(sanitize_sql_array(["SELECT pg_try_advisory_xact_lock(?)", lock_id]))
+        raise WalletCreationError.new("Unable to connect to Uphold.  Please try again in a few minutes.")
+      end
+    end
+
+    def create_connection_record!(publisher, conn, user_response)
       # Do everything in a transaction so hopefully we begin tamping down data artifacts
       ActiveRecord::Base.transaction do
-        # 1.) Cleanup artifacts in absence of any actual uniqueness verifications
+        lock_uphold_account!(user_response.is_a?(UpholdUser) ? user_response.id : nil)
+
+        # 3.) Cleanup artifacts in absence of any actual uniqueness verifications
         # We have so many empty connections
         UpholdConnection.where(publisher_id: publisher.id).delete_all
 
-        # 2.) Set core params/token values.
-        conn = UpholdConnection.new(
-          publisher_id: publisher.id,
-          uphold_access_parameters: access_token_response.to_json,
-          access_expiration_time: access_expiration_time,
-          uphold_verified: true,
-          default_currency: "BAT",
-          default_currency_confirmed_at: Time.now
-        )
-
-        if !conn.has_deposit_capability?
-          raise CapabilityError.new(I18n.t(".publishers.uphold.create.limited_functionality"))
-        end
-
-        # 3.) Pull data on existing user from uphold and set on model
+        # 4.) Verify the Uphold user (including the duplicate-account check, now under the lock and after
+        # removing this publisher's own old connection) and set its data on the model.
         # Fail whole transaction if cannot be found
-        user = conn.find_and_verify_uphold_user!
+        user = conn.find_and_verify_uphold_user!(user_response)
 
         # Sorbet is strict
         if user.memberAt.present?
@@ -489,17 +528,17 @@ class UpholdConnection < Oauth2::AuthorizationCodeBase
         conn.uphold_id = user.id
         conn.country = user.country
 
-        # 4.) Create the uphold "card" or wallet for the default currency in question.
+        # 5.) Create the uphold "card" or wallet for the default currency in question.
         # Fail if we cannot
         result = conn.find_or_create_uphold_card!
 
         case result
         when UpholdCard
-          # 5.) Save card id and write to disk
+          # 6.) Save card id and write to disk
           conn.address = result.id
           conn.save!
 
-          # 6.) Update publisher, fail if anything goes wrong
+          # 7.) Update publisher, fail if anything goes wrong
           #
           # If all succeeds we have everything we need for a valid UpholdConnection
           # on create.
@@ -512,21 +551,6 @@ class UpholdConnection < Oauth2::AuthorizationCodeBase
           raise result
         end
       end
-    end
-
-    def in_use?(uphold_id)
-      UpholdConnection.where(uphold_id: uphold_id).joins(:publisher).where.not(publisher: {name: PublisherStatusUpdate::DELETED, email: nil, pending_email: nil}).count > 0
-    end
-
-    # The constant is defined on the publisher model because this should be applicable to any connection provider, not just Uphold.
-    def is_suspended?(uphold_id)
-      Publisher.suspended.joins(:uphold_connection).where(uphold_connection: {uphold_id: uphold_id}).count >= ::Publisher::MAX_SUSPENSIONS
-    end
-
-    def encryption_key(key: Rails.configuration.pub_secrets[:attr_encrypted_key])
-      # Truncating the key due to legacy OpenSSL truncating values to 32 bytes.
-      # New implementations should use [Rails.configuration.pub_secrets[:attr_encrypted_key]].pack("H*")
-      key.byteslice(0, 32)
     end
   end
 

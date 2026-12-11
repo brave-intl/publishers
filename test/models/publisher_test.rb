@@ -533,4 +533,56 @@ class PublisherTest < ActiveSupport::TestCase
       end
     end
   end
+  describe "#is_associated_with_suspended_bitflyer_account? with legacy duplicate connections" do
+    let(:publisher) { publishers(:completed) }
+    let(:flagged_hash) { "flagged-bitflyer-account" }
+
+    # An account tied to MAX_SUSPENSIONS suspended publishers.
+    def flag_account!(hash)
+      [publishers(:verified), publishers(:default)].each do |p|
+        BitflyerConnection.create!(publisher: p, display_name: hash)
+        p.suspend!
+      end
+    end
+
+    before do
+      BitflyerConnection.where(publisher: publisher).delete_all
+      flag_account!(flagged_hash)
+    end
+
+    it "is flagged when has_one returns a clean row but the selected wallet is a flagged duplicate" do
+      clean = BitflyerConnection.create!(publisher: publisher, display_name: "clean-bitflyer-account")
+      flagged = BitflyerConnection.create!(publisher: publisher, display_name: flagged_hash)
+      publisher.update_columns(selected_wallet_provider_type: "BitflyerConnection", selected_wallet_provider_id: flagged.id)
+      publisher.stubs(:bitflyer_connection).returns(clean)
+
+      assert publisher.is_associated_with_suspended_bitflyer_account?
+      refute publisher.authorized_to_act?
+    end
+
+    it "is flagged by any stored duplicate, even one that is not the selected wallet" do
+      clean = BitflyerConnection.create!(publisher: publisher, display_name: "clean-bitflyer-account")
+      BitflyerConnection.create!(publisher: publisher, display_name: flagged_hash)
+      publisher.update_columns(selected_wallet_provider_type: "BitflyerConnection", selected_wallet_provider_id: clean.id)
+      publisher.stubs(:bitflyer_connection).returns(clean)
+
+      assert publisher.is_associated_with_suspended_bitflyer_account?
+    end
+
+    it "ignores blank account hashes and clean accounts" do
+      BitflyerConnection.create!(publisher: publisher, display_name: "")
+      BitflyerConnection.create!(publisher: publisher, display_name: nil)
+      BitflyerConnection.create!(publisher: publisher, display_name: "clean-bitflyer-account")
+
+      refute publisher.is_associated_with_suspended_bitflyer_account?
+    end
+
+    it "counts a suspended publisher with duplicate rows for the same account only once" do
+      repeat_hash = "repeated-bitflyer-account"
+      suspended = publishers(:verified)
+      2.times { BitflyerConnection.create!(publisher: suspended, display_name: repeat_hash) }
+
+      refute BitflyerConnection.is_suspended?(repeat_hash)
+    end
+  end
 end

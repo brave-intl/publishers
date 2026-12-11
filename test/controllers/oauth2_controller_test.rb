@@ -162,6 +162,73 @@ class Oauth2ControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  describe "bitflyer PKCE code_verifier" do
+    before { stub_successful_token_exchange }
+
+    def stored_verifier
+      jar = ActionDispatch::Cookies::CookieJar.build(ActionDispatch::TestRequest.create, cookies.to_hash)
+      jar.encrypted[BitflyerConnection::PKCE_VERIFIER_COOKIE]&.fetch("verifier", nil)
+    end
+
+    it "exchanges the code using the verifier stored for this flow" do
+      state = start_bitflyer_flow
+      verifier = stored_verifier
+      assert verifier.present?
+
+      bitflyer_callback(state: state)
+
+      assert_nil flash.alert
+      # bitFlyer's token endpoint takes a JSON body.
+      assert_requested(:post, token_url, times: 1) { |req| JSON.parse(req.body)["code_verifier"] == verifier }
+    end
+
+    it "clears the verifier cookie after the callback so it cannot be reused" do
+      state = start_bitflyer_flow
+      bitflyer_callback(state: state)
+
+      assert set_cookie_headers.any? { |c| c.start_with?("#{BitflyerConnection::PKCE_VERIFIER_COOKIE}=;") }, "expected the verifier cookie to be expired"
+      assert cookies[BitflyerConnection::PKCE_VERIFIER_COOKIE].blank?
+    end
+
+    it "rejects a flow started by another publisher who then logged out, without calling bitFlyer" do
+      state = start_bitflyer_flow # publisher A
+      sign_out(publisher)
+      other = publishers(:verified)
+      BitflyerConnection.where(publisher: other).delete_all
+      sign_in(other) # publisher B, while A's state and verifier cookies are still live
+
+      bitflyer_callback(state: state)
+
+      assert_equal home_publishers_path, URI(response.location).path
+      assert_equal bitflyer_generic_error, flash.alert
+      assert_not_requested :post, token_url
+      assert_equal 0, BitflyerConnection.where(publisher: other).count
+      assert_equal 0, BitflyerConnection.where(publisher: publisher).count
+    end
+
+    it "rejects a flow started in an earlier sign-in session of the same publisher" do
+      state = start_bitflyer_flow
+      publisher.invalidate_all_sessions! # what logout does
+      sign_out(publisher)
+      sign_in(publisher.reload)
+
+      bitflyer_callback(state: state)
+
+      assert_rejected
+      assert_not_requested :post, token_url
+    end
+
+    it "rejects a callback whose flow has no stored verifier without calling bitFlyer" do
+      state = start_bitflyer_flow
+      cookies.delete(BitflyerConnection::PKCE_VERIFIER_COOKIE)
+
+      bitflyer_callback(state: state)
+
+      assert_rejected
+      assert_not_requested :post, token_url
+    end
+  end
+
   describe "uphold callback" do
     let(:uphold_token_url) { UpholdConnection.oauth2_config.token_url }
     let(:uphold_id) { SecureRandom.uuid }
