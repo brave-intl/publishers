@@ -718,10 +718,10 @@
   dependencies:
     "@babel/helper-plugin-utils" "^8.1.5"
 
-"@babel/plugin-transform-runtime@8.1.5":
-  version "8.1.5"
-  resolved "https://registry.yarnpkg.com/@babel/plugin-transform-runtime/-/plugin-transform-runtime-8.1.5.tgz#66f36f1f6bce55783a4295306e816dd99eedb6d3"
-  integrity sha512-3TuJX0NdBoWUGtt6TcyRB+KLuRAjHIKQO0dZ8btdAxUtgJvjn5lpNTCBWGA2D2Mk00J+fHi6U/18KBJibliqhw==
+"@babel/plugin-transform-runtime@8.1.6":
+  version "8.1.6"
+  resolved "https://registry.yarnpkg.com/@babel/plugin-transform-runtime/-/plugin-transform-runtime-8.1.6.tgz#9e3863f8be2e374924d735d6c0c144dce75aa0a5"
+  integrity sha512-59d4BvM0QdajdMQNbENFgjLrT34aEnWkkuOnkpgCT4fKecKTcZo8UQRcsgFZhRPPUY7X6G8ZV4K/vZaa0zjbjA==
   dependencies:
     "@babel/helper-module-imports" "^8.1.5"
     "@babel/helper-plugin-utils" "^8.1.5"
