@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_06_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_18_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "btree_gin"
   enable_extension "citext"
@@ -100,6 +100,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_06_000000) do
     t.string "state_token"
     t.string "status"
     t.datetime "updated_at", default: -> { "now()" }, null: false
+    t.index ["display_name"], name: "index_bitflyer_connections_on_display_name"
     t.index ["is_verified"], name: "index_bitflyer_connections_on_is_verified"
     t.index ["publisher_id"], name: "index_bitflyer_connections_on_publisher_id"
     t.index ["recipient_id"], name: "index_bitflyer_connections_on_recipient_id", unique: true

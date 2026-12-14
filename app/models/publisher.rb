@@ -296,6 +296,22 @@ class Publisher < ApplicationRecord
     UpholdConnection.is_suspended?(uphold_id)
   end
 
+  # Checks every bitFlyer account stored for this publisher, not just the has_one row: publisher_id isn't unique on
+  # bitflyer_connections, so with legacy duplicates bitflyer_connection may return an unflagged row while
+  # selected_wallet_provider points at a flagged one.
+  def is_associated_with_suspended_bitflyer_account?
+    bitflyer_account_hashes.any? { |account_hash| BitflyerConnection.is_suspended?(account_hash) }
+  end
+
+  def bitflyer_account_hashes
+    connections = BitflyerConnection.where(publisher_id: id)
+    # Compare stored keys rather than loading the polymorphic association (removed provider classes raise NameError).
+    if selected_wallet_provider_type == BitflyerConnection.polymorphic_name && selected_wallet_provider_id.present?
+      connections = connections.or(BitflyerConnection.where(id: selected_wallet_provider_id))
+    end
+    connections.where.not(display_name: [nil, ""]).distinct.pluck(:display_name)
+  end
+
   def suspend!
     PublisherStatusUpdate.create!(publisher_id: id, status: PublisherStatusUpdate::SUSPENDED)
     self
@@ -305,7 +321,7 @@ class Publisher < ApplicationRecord
     ActiveRecord::Base.transaction do
       suspend!
 
-      reason = "User has an active uphold connection that has been  previously suspended at least #{MAX_SUSPENSIONS} times."
+      reason = "User has an active Uphold or bitFlyer connection that has been previously suspended at least #{MAX_SUSPENSIONS} times."
       note = "Automated suspension: #{Time.now.to_datetime.to_formatted_s(:long)}: #{reason}"
 
       PublisherNote.create!(
@@ -319,7 +335,7 @@ class Publisher < ApplicationRecord
   end
 
   def authorized_to_act?
-    !suspended? && !is_associated_with_suspended_uphold_ids?
+    !suspended? && !is_associated_with_suspended_uphold_ids? && !is_associated_with_suspended_bitflyer_account?
   end
 
   def verified?
