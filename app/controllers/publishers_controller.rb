@@ -214,7 +214,6 @@ class PublishersController < ApplicationController
     flash[:alert] = nil
     publisher_id = params[:id]
     token = params[:token]
-    confirm_email = params[:confirm_email]
 
     return if publisher_id.blank? || token.blank?
 
@@ -231,6 +230,9 @@ class PublishersController < ApplicationController
     end
 
     if PublisherTokenAuthenticator.new(publisher: publisher, token: token).perform
+      # Only a signed confirmation from the email-change email (sent to the new address) confirms it; a plain-text
+      # confirm_email appended to any other login link is ignored.
+      confirm_email = publisher.verified_email_change(params[:confirm_email], token)
       SignIn.new(publisher_id, confirm_email).step_up! self
     else
       flash[:alert] = t(".token_invalid")
