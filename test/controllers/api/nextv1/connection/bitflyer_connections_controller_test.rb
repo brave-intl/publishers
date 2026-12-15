@@ -33,6 +33,15 @@ class Api::Nextv1::Connection::BitflyerConnectionsControllerTest < ActionDispatc
     jar.encrypted[:_state]
   end
 
+  def encrypted_verifier_cookie
+    jar = ActionDispatch::Cookies::CookieJar.build(ActionDispatch::TestRequest.create, cookies.to_hash)
+    jar.encrypted[BitflyerConnection::PKCE_VERIFIER_COOKIE]&.fetch("verifier", nil)
+  end
+
+  def s256(verifier)
+    Base64.urlsafe_encode64(Digest::SHA256.digest(verifier), padding: false)
+  end
+
   def authorization_query
     Rack::Utils.parse_query(URI(response.parsed_body["authorization_url"]).query)
   end
@@ -69,6 +78,26 @@ class Api::Nextv1::Connection::BitflyerConnectionsControllerTest < ActionDispatc
 
       assert_equal "S256", query["code_challenge_method"]
       assert query["code_challenge"].present?
+    end
+
+    it "stores a random RFC 7636 code_verifier in an httponly cookie and sends its S256 challenge" do
+      verifier = encrypted_verifier_cookie
+      header = Array(response.headers["set-cookie"]).flat_map { |h| h.split("\n") }.find { |c| c.start_with?("#{BitflyerConnection::PKCE_VERIFIER_COOKIE}=") }
+
+      assert_match(/\A[A-Za-z0-9\-._~]{43,128}\z/, verifier)
+      assert_equal s256(verifier), authorization_query["code_challenge"]
+      assert_match(/httponly/i, header)
+      assert_match(/samesite=lax/i, header)
+    end
+
+    it "generates a new code_verifier and challenge for every request" do
+      first_verifier = encrypted_verifier_cookie
+      first_challenge = authorization_query["code_challenge"]
+      post path, headers: json_headers
+
+      refute_equal first_verifier, encrypted_verifier_cookie
+      refute_equal first_challenge, authorization_query["code_challenge"]
+      assert_equal s256(encrypted_verifier_cookie), authorization_query["code_challenge"]
     end
 
     it "generates a new state value for every request" do
@@ -113,6 +142,29 @@ class Api::Nextv1::Connection::BitflyerConnectionsControllerTest < ActionDispatc
 
       assert_response :expectation_failed
       assert response.parsed_body["errors"].present?
+    end
+
+    it "returns 200 without error when the publisher has no bitflyer connection" do
+      publisher.bitflyer_connection.destroy!
+
+      assert_no_difference("BitflyerConnection.count") do
+        delete path, headers: json_headers
+      end
+
+      assert_response :ok
+      assert_equal({}, response.parsed_body)
+    end
+
+    it "refuses to remove the connection when the publisher is not authorized to act, even if the global filter is bypassed" do
+      json_headers # fetch the CSRF token before the publisher becomes unauthorized
+      Api::Nextv1::Connection::BitflyerConnectionsController.any_instance.stubs(:redirect_if_suspended).returns(nil)
+      Publisher.any_instance.stubs(:authorized_to_act?).returns(false)
+
+      assert_no_difference("BitflyerConnection.count") do
+        delete path, headers: json_headers
+      end
+
+      assert_response :unauthorized
     end
   end
 

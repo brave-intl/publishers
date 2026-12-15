@@ -56,10 +56,10 @@
   },
   "dependencies": {
     "@babel/core": ">=7.23.2",
-    "@babel/plugin-transform-runtime": "8.1.5",
+    "@babel/plugin-transform-runtime": "8.1.6",
     "@babel/preset-env": "8.1.5",
     "@babel/preset-typescript": "^8.0.0",
-    "@babel/runtime": "8.1.5",
+    "@babel/runtime": "8.1.7",
     "@github/webauthn-json": "^2.1.1",
     "@rails/activestorage": "^8.0.0",
     "axios": "1.22.0",
@@ -70,7 +70,7 @@
     "css-minimizer-webpack-plugin": "^8.0.0",
     "dompurify": "^3.4.16",
     "is-accessor-descriptor": "3.0.6",
-    "js-yaml": "5.5.0",
+    "js-yaml": "5.5.1",
     "kind-of": "^6.0.3",
     "mini-css-extract-plugin": "^2.7.6",
     "moment": "^2.31.0",
@@ -92,7 +92,7 @@
     "webpack": "5.112.2",
     "webpack-assets-manifest": "6.5.6",
     "webpack-merge": "6.0",
-    "webpack-cli": "7.3.1"
+    "webpack-cli": "7.3.3"
   },
   "devDependencies": {
     "@babel/plugin-transform-class-properties": "8.1.5",

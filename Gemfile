@@ -28,6 +28,9 @@ gem "activerecord-postgres_enum"
 # Use AWS gem for s3 uploads
 gem "aws-sdk-s3", "~> 1.247.0"
 
+# Validates and re-encodes uploaded images (requires the libvips system library)
+gem "ruby-vips", "~> 2.3", require: false
+
 gem "bootstrap", "5.3.8"
 
 gem "brotli", "~> 0.9.2"

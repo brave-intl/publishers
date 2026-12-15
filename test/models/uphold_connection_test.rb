@@ -237,6 +237,84 @@ class UpholdConnectionTest < ActiveSupport::TestCase
     end
   end
 
+  describe ".create_new_connection! account locking" do
+    let(:publisher) { publishers(:default) }
+    let(:uphold_id) { SecureRandom.uuid }
+    let(:lock_id) { Zlib.crc32("uphold_account:#{uphold_id}") }
+    let(:access_token_response) {
+      AccessTokenResponse.new(access_token: "derp", refresh_token: "derp", expires_in: 36000, token_type: "bearer", scope: Oauth2::Config::Uphold.scope)
+    }
+
+    before do
+      stub_rewards_parameters
+      stub_get_user_deposits_capability
+      stub_get_user(id: uphold_id)
+      stub_list_cards
+      stub_get_card
+      stub_create_card
+      mock_refresh_token_success(UpholdConnection.oauth2_config.token_url)
+    end
+
+    def link
+      UpholdConnection.create_new_connection!(publisher, access_token_response)
+    end
+
+    # Transactional tests pin one shared AR connection, and advisory locks are re-entrant per session,
+    # so simulate the concurrent request with a separate raw PostgreSQL session.
+    def with_other_session
+      cfg = ActiveRecord::Base.connection_db_config.configuration_hash
+      session = PG.connect(host: cfg[:host], port: cfg[:port], dbname: cfg[:database], user: cfg[:username], password: cfg[:password])
+      yield session
+    ensure
+      # close does not wait for the backend to exit, so release its advisory locks first.
+      begin
+        session&.exec("SELECT pg_advisory_unlock_all()")
+      ensure
+        session&.close
+      end
+    end
+
+    def try_lock(session)
+      session.exec_params("SELECT pg_try_advisory_lock($1)", [lock_id]).getvalue(0, 0) == "t"
+    end
+
+    it "lets a publisher relink its own Uphold account" do
+      link
+      link
+
+      assert_equal 1, UpholdConnection.where(uphold_id: uphold_id).count
+      assert_equal uphold_id, publisher.reload.uphold_connection.uphold_id
+    end
+
+    it "refuses to link while another request is linking the same account, and holds the lock until the outermost transaction ends" do
+      with_other_session do |other|
+        assert try_lock(other)
+
+        assert_raises(UpholdConnection::WalletCreationError) { link }
+        assert_equal 0, UpholdConnection.where(uphold_id: uphold_id).count
+      end
+
+      assert_equal uphold_id, link.uphold_id
+
+      # The test's own transaction is the outermost one and is still open, so the lock must still be held.
+      # Release at the outermost commit/rollback is covered by UpholdConnectionLockLifetimeTest.
+      with_other_session do |other|
+        refute try_lock(other), "the lock must outlive the joined transaction until the outermost one ends"
+      end
+    end
+
+    # The failed link's work runs in a savepoint inside the test transaction; rolling that back releases the lock.
+    it "releases the lock when the link fails" do
+      publishers(:verified).uphold_connection.update_columns(uphold_id: uphold_id)
+
+      assert_raises(UpholdConnection::DuplicateConnectionError) { link }
+
+      with_other_session do |other|
+        assert try_lock(other), "a failed link must not leave the account locked"
+      end
+    end
+  end
+
   describe "prepare_uphold_state" do
     let(:verified_connection) { uphold_connections(:verified_connection) }
     let(:subject) { verified_connection.prepare_uphold_state_token! }
@@ -344,5 +422,82 @@ class UpholdConnectionTest < ActiveSupport::TestCase
         assert_equal :verified, uphold_connection.uphold_status
       end
     end
+  end
+end
+
+# Non-transactional so the test owns the outermost transaction and can observe the lock across its commit or rollback.
+class UpholdConnectionLockLifetimeTest < ActiveSupport::TestCase
+  include Oauth2::Responses
+  include MockOauth2Responses
+  include MockUpholdResponses
+  include MockRewardsResponses
+
+  self.use_transactional_tests = false
+
+  UPHOLD_ID = "6f0c2a9e-4d11-4b8e-9a51-1b2c3d4e5f60"
+
+  def lock_id
+    Zlib.crc32("uphold_account:#{UPHOLD_ID}")
+  end
+
+  def publisher
+    publishers(:fake1)
+  end
+
+  def link
+    response = AccessTokenResponse.new(access_token: "derp", refresh_token: "derp", expires_in: 36000, token_type: "bearer", scope: Oauth2::Config::Uphold.scope)
+    UpholdConnection.create_new_connection!(publisher, response)
+  end
+
+  def lock_free_for_other_session?
+    cfg = ActiveRecord::Base.connection_db_config.configuration_hash
+    session = PG.connect(host: cfg[:host], port: cfg[:port], dbname: cfg[:database], user: cfg[:username], password: cfg[:password])
+    session.exec_params("SELECT pg_try_advisory_lock($1)", [lock_id]).getvalue(0, 0) == "t"
+  ensure
+    begin
+      session&.exec("SELECT pg_advisory_unlock_all()")
+    ensure
+      session&.close
+    end
+  end
+
+  before do
+    stub_rewards_parameters
+    stub_get_user_deposits_capability
+    stub_get_user(id: UPHOLD_ID)
+    stub_list_cards
+    stub_get_card
+    stub_create_card
+    mock_refresh_token_success(UpholdConnection.oauth2_config.token_url)
+    assert_nil UpholdConnection.find_by(publisher_id: publisher.id), "fixture publisher must not already have an Uphold connection"
+  end
+
+  test "the account lock is held when the link joins an outer transaction, until that transaction commits" do
+    original_wallet = publisher.slice(:selected_wallet_provider_id, :selected_wallet_provider_type)
+
+    PaperTrail.request(enabled: false) do
+      ActiveRecord::Base.transaction do
+        link
+        refute lock_free_for_other_session?, "lock released before the outer transaction committed"
+      end
+    end
+
+    assert lock_free_for_other_session?, "lock should be released once the outermost transaction commits"
+    assert UpholdConnection.exists?(publisher_id: publisher.id, uphold_id: UPHOLD_ID)
+  ensure
+    UpholdStatusReport.where(publisher_id: publisher.id).delete_all
+    UpholdConnection.where(publisher_id: publisher.id).delete_all
+    publisher.update_columns(original_wallet) if original_wallet
+  end
+
+  test "the account lock is held when the link joins an outer transaction, until that transaction rolls back" do
+    ActiveRecord::Base.transaction do
+      link
+      refute lock_free_for_other_session?, "lock released before the outer transaction rolled back"
+      raise ActiveRecord::Rollback
+    end
+
+    assert lock_free_for_other_session?, "lock should be released once the outermost transaction rolls back"
+    assert_nil UpholdConnection.find_by(publisher_id: publisher.id)
   end
 end
