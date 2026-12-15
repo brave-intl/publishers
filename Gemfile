@@ -49,7 +49,7 @@ gem "dnsruby", "~> 2.0", require: false
 gem "domain_name"
 
 # HTTP library wrapper
-gem "faraday", "2.15.1"
+gem "faraday", "2.16.0"
 gem "faraday-retry", "2.4.0"
 
 gem "ffi"
