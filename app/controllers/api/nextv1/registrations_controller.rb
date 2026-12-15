@@ -4,11 +4,23 @@ class Api::Nextv1::RegistrationsController < Api::Nextv1::BaseController
   skip_before_action :authenticate_publisher!
 
   # Number of requests to #create before we present a captcha.
-  THROTTLE_THRESHOLD_REGISTRATION = 3
+  THROTTLE_THRESHOLD_REGISTRATION = 5
+
+  # Sign-up (create) and log-in (update) are unauthenticated and each one emails a fresh link, rotating the
+  # recipient's login token. Limit per client IP (one client spraying many addresses) and per email address
+  # (one victim targeted from many clients); create and update share both counters.
+  IP_EMAIL_LIMIT = 20
+  IP_EMAIL_LIMIT_PERIOD = 15.minutes
+  ADDRESS_EMAIL_LIMIT = 5
+  ADDRESS_EMAIL_LIMIT_PERIOD = 15.minutes
 
   before_action :require_unauthenticated_publisher
+  rate_limit to: IP_EMAIL_LIMIT, within: IP_EMAIL_LIMIT_PERIOD, only: [:create, :update], name: "ip",
+    with: -> { render_email_rate_limited }
+  rate_limit to: ADDRESS_EMAIL_LIMIT, within: ADDRESS_EMAIL_LIMIT_PERIOD, only: [:create, :update], name: "email",
+    by: -> { email_rate_limit_key }, with: -> { render_email_rate_limited }
 
-  # Used by sign_up.html.slim.  If a user attempts to sign up with an existing email, a log in email
+  # Used by the Next.js sign-up page.  If a user attempts to sign up with an existing email, a log in email
   # is sent to the existing user. Otherwise, a new publisher is created and a sign up email is sent.
   def create
     # First check if publisher with the email already exists.
@@ -49,6 +61,15 @@ class Api::Nextv1::RegistrationsController < Api::Nextv1::BaseController
   end
 
   private
+
+  # Normalized to match by_email_case_insensitive, and hashed so raw addresses aren't stored in cache keys.
+  def email_rate_limit_key
+    Digest::SHA256.hexdigest(params[:email].to_s.strip.downcase)
+  end
+
+  def render_email_rate_limited
+    render json: {errors: I18n.t("shared.email_rate_limited")}, status: :too_many_requests
+  end
 
   def email_existing_publisher(publisher)
     @publisher = publisher

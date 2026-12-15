@@ -27,7 +27,7 @@ Rails.application.routes.draw do
   end
 
   # Once Publisher Logs in they access this resource
-  resources :publishers, only: %i[create update new show destroy] do
+  resources :publishers, only: %i[update show destroy] do
     collection do
       scope module: "publishers" do
         # Registrations, eventually we should consider refactoring these routes into something a little more restful
