@@ -454,6 +454,7 @@ class Publisher < ApplicationRecord
     provider_country.to_s.upcase
   end
 
+  # confirm_email must come from #verified_email_change, never straight from request params.
   def confirm_pending_email!(confirm_email = nil)
     if pending_email.present?
       if email.blank?
@@ -462,11 +463,43 @@ class Publisher < ApplicationRecord
         self.email = pending_email
       end
 
+      confirmed_email = (email == pending_email) ? email : nil
       self.pending_email = nil
       save!
+
+      release_pending_email_elsewhere!(confirmed_email) if confirmed_email
     end
 
     self
+  end
+
+  EMAIL_CHANGE_PURPOSE = "confirm_email_change"
+
+  def self.email_change_verifier
+    Rails.application.message_verifier(EMAIL_CHANGE_PURPOSE)
+  end
+
+  # Signed proof sent only in the confirmation email to pending_email. It is bound to this publisher, the exact
+  # pending address and the login token in that email, so it can't be forged or attached to another login link.
+  def email_change_confirmation(login_token)
+    Publisher.email_change_verifier.generate(
+      {"publisher_id" => id, "email" => pending_email, "login_token_digest" => Digest::SHA256.hexdigest(login_token.to_s)},
+      purpose: EMAIL_CHANGE_PURPOSE,
+      expires_in: PublisherTokenGenerator::TOKEN_TTL
+    )
+  end
+
+  # Returns pending_email if signed_confirmation is a valid, unexpired confirmation for this publisher, its current
+  # pending email and the login token being used; otherwise nil (including for a plain-text address).
+  def verified_email_change(signed_confirmation, login_token)
+    return if signed_confirmation.blank? || pending_email.blank? || login_token.blank?
+
+    data = Publisher.email_change_verifier.verified(signed_confirmation, purpose: EMAIL_CHANGE_PURPOSE)
+    return unless data.is_a?(Hash)
+    return unless data["publisher_id"] == id && data["email"] == pending_email
+    return unless ActiveSupport::SecurityUtils.secure_compare(data["login_token_digest"].to_s, Digest::SHA256.hexdigest(login_token.to_s))
+
+    pending_email
   end
 
   private
@@ -520,6 +553,14 @@ class Publisher < ApplicationRecord
     if pending_email == email
       errors.add(:pending_email, "is not a change")
     end
+  end
+
+  # Once this publisher has proven control of an address, cancel any other account's in-progress change to it, so a
+  # stale change can never later attach the address to someone else's account. Unverified sign-ups (email nil) are
+  # left alone; find_or_create_by in registration reuses that single record.
+  def release_pending_email_elsewhere!(confirmed_email)
+    Publisher.where.not(id: id).where.not(email: nil).by_pending_email_case_insensitive(confirmed_email)
+      .update_all(pending_email: nil, updated_at: Time.current)
   end
 
   def pending_email_can_not_be_in_use
