@@ -1284,10 +1284,10 @@
   resolved "https://registry.yarnpkg.com/@humanwhocodes/retry/-/retry-0.4.3.tgz#c2b9d2e374ee62c586d3adbea87199b1d7a7a6ba"
   integrity sha512-bV0Tgo9K4hfPCek+aMAn81RppFKv2ySDQeMoSZuvTASywNTnVJCArCZE2FWqpvIatKu7VMRLWlR1EazvVhDyhQ==
 
-"@isaacs/nonrecursive-glob-match@^1.1.7":
-  version "1.1.7"
-  resolved "https://registry.yarnpkg.com/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.7.tgz#b089c280fa4d29254cfa1f4d4ffcb66c6641553d"
-  integrity sha512-W0Pxg/lKc9eLgVOBphfNqliVAyEQU3sMuXTwc4vWhquv/XQk28Pjq34hTk7HZ8Ba1B4+Uk78QDSt8eC0m+N9fw==
+"@isaacs/nonrecursive-glob-match@^1.1.8":
+  version "1.1.8"
+  resolved "https://registry.yarnpkg.com/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.8.tgz#b71940724c325124ba1c5d567b478002e2f844d1"
+  integrity sha512-sm3aWXfsWRV8Q8EN1QAabxPrKoHPkqaXmjtCyMQQTcHCUMwHlddg9BJLJ0dChVyQZ9yEgo7o+hT5SrP+QR06ag==
 
 "@jest/diff-sequences@30.5.0":
   version "30.5.0"
@@ -1564,7 +1564,7 @@
   resolved "https://registry.yarnpkg.com/@swc/core-win32-x64-msvc/-/core-win32-x64-msvc-1.16.31.tgz#f82194d145ae97f05d46df14608b2d0fc3131b7e"
   integrity sha512-txCwGIhtQtYk9RbP+2Cs1yLCgsgavyhg2mLiqbE7yD0vCq12jN+WqaWg/J+AJtK//PG+Exd6wElgLxZiaHJeSw==
 
-"@swc/core@^1.16.22":
+"@swc/core@^1.16.30":
   version "1.16.31"
   resolved "https://registry.yarnpkg.com/@swc/core/-/core-1.16.31.tgz#eabe3e3fae9dcf35d236244e2093335b9990bac8"
   integrity sha512-TKiYGmFJSgG6/iqXLk0GQz60TobfZ0afWzibSdmYlS9Djl6d/v/r26QssWtM0iZj+dzj8IJriAGvsqtMc/xiyA==
@@ -1702,14 +1702,7 @@
   resolved "https://registry.yarnpkg.com/@types/react-transition-group/-/react-transition-group-4.4.12.tgz#b5d76568485b02a307238270bfe96cb51ee2a044"
   integrity sha512-8TV6R3h2j7a91c+1DXdJi3Syo69zzIZbz7Lg5tORM5LEJG7X/E6a1V3drRyBRZq7/utz7A+c4OgYLiLcYGHG6w==
 
-"@types/react@*":
-  version "19.3.4"
-  resolved "https://registry.yarnpkg.com/@types/react/-/react-19.3.4.tgz#882a2b342cabbe05d451dad63be6d55bce579c2f"
-  integrity sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==
-  dependencies:
-    csstype "^3.2.2"
-
-"@types/react@19.3.4":
+"@types/react@*", "@types/react@19.3.4":
   version "19.3.4"
   resolved "https://registry.yarnpkg.com/@types/react/-/react-19.3.4.tgz#882a2b342cabbe05d451dad63be6d55bce579c2f"
   integrity sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==
@@ -4771,11 +4764,11 @@ mini-css-extract-plugin@^2.7.6:
     tapable "^2.2.1"
 
 minimatch@^11.0.1, minimatch@^11.0.5:
-  version "11.0.16"
-  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.16.tgz#7d873bc7ad7fefbe9b5a4daaad4f8f875b0aea48"
-  integrity sha512-8mra0RF0RolUErI0gAw3jCydt8vszn922oL522fUyAf07tfrrDQmxff1SdRR67hlwDTEWOhNGjvJnZlbfZY3lw==
+  version "11.0.17"
+  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.17.tgz#79270cad689140835b1f1a07565b8a83ef4d883a"
+  integrity sha512-SdnhZOAOPrdJXUaAO1pFPHYX7qNmY7hqNPyPvIog8rB9hf4C0cHb0LIM6mAOK1dxZ/A+B3L4NrlfbXoZHkco1Q==
   dependencies:
-    "@isaacs/nonrecursive-glob-match" "^1.1.7"
+    "@isaacs/nonrecursive-glob-match" "^1.1.8"
     brace-expansion "^5.0.12"
 
 minimatch@^3.1.2:
