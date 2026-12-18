@@ -98,6 +98,90 @@ class PublisherTest < ActiveSupport::TestCase
         end
       end
     end
+
+    describe "releasing the address elsewhere" do
+      let(:other) { publishers(:verified) }
+
+      it "cancels another account's in-progress change to an address once it is confirmed here" do
+        other.update_columns(pending_email: "Shared@Example.com")
+        publisher.update_columns(pending_email: "shared@example.com")
+
+        publisher.confirm_pending_email!("shared@example.com")
+
+        assert_equal "shared@example.com", publisher.reload.email
+        assert_nil other.reload.pending_email
+      end
+
+      it "releases the address when a new sign-up is verified" do
+        other.update_columns(pending_email: "newcomer@example.com")
+        signup = Publisher.create!(pending_email: "newcomer@example.com", role: Publisher::PUBLISHER)
+
+        signup.confirm_pending_email!
+
+        assert_equal "newcomer@example.com", signup.reload.email
+        assert_nil other.reload.pending_email
+      end
+
+      it "leaves other accounts alone when nothing was confirmed" do
+        other.update_columns(pending_email: "shared@example.com")
+        publisher.update_columns(pending_email: "shared@example.com")
+
+        publisher.confirm_pending_email!("not-the-pending-address@example.com")
+
+        assert_equal "shared@example.com", other.reload.pending_email
+      end
+    end
+  end
+
+  describe "#verified_email_change" do
+    let(:publisher) { publishers(:default) }
+    let(:login_token) { "emailed-login-token" }
+
+    before { publisher.update_columns(pending_email: "new-address@example.com") }
+
+    it "returns the pending address for the confirmation sent with this login token" do
+      confirmation = publisher.email_change_confirmation(login_token)
+
+      assert_equal "new-address@example.com", publisher.verified_email_change(confirmation, login_token)
+    end
+
+    it "rejects a plain-text address" do
+      assert_nil publisher.verified_email_change("new-address@example.com", login_token)
+    end
+
+    it "rejects a confirmation used with a different login token" do
+      confirmation = publisher.email_change_confirmation(login_token)
+
+      assert_nil publisher.verified_email_change(confirmation, "some-other-login-token")
+    end
+
+    it "rejects a confirmation for an address that is no longer pending" do
+      confirmation = publisher.email_change_confirmation(login_token)
+      publisher.update_columns(pending_email: "changed-again@example.com")
+
+      assert_nil publisher.verified_email_change(confirmation, login_token)
+    end
+
+    it "rejects a confirmation issued for another publisher" do
+      other = publishers(:verified)
+      other.update_columns(pending_email: "new-address@example.com")
+
+      assert_nil publisher.verified_email_change(other.email_change_confirmation(login_token), login_token)
+    end
+
+    it "rejects an expired confirmation" do
+      confirmation = publisher.email_change_confirmation(login_token)
+
+      travel(PublisherTokenGenerator::TOKEN_TTL + 1.minute) do
+        assert_nil publisher.verified_email_change(confirmation, login_token)
+      end
+    end
+
+    it "rejects a tampered confirmation" do
+      confirmation = publisher.email_change_confirmation(login_token)
+
+      assert_nil publisher.verified_email_change(confirmation.reverse, login_token)
+    end
   end
 
   test "verified publishers have both a name and email and have agreed to the TOS" do

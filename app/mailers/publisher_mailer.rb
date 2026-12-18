@@ -90,7 +90,9 @@ class PublisherMailer < ApplicationMailer
   # Best practice is to use the MailerServices::ConfirmEmailChangeEmailer service
   def confirm_email_change(publisher)
     @publisher = publisher
-    @private_reauth_url = publisher_private_reauth_url(publisher: @publisher, confirm_email: @publisher.pending_email)
+    # Signed and bound to this email's login token: a plain address in the link would let any login link confirm it.
+    confirmation = @publisher.email_change_confirmation(@publisher.authentication_token)
+    @private_reauth_url = publisher_private_reauth_url(publisher: @publisher, confirm_email: confirmation)
     mail_if_destination_exists(
       to: @publisher.pending_email,
       subject: default_i18n_subject

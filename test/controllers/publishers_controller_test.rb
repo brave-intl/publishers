@@ -259,6 +259,14 @@ class PublishersControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # The login link (with its query string) from an email sent to the publisher.
+  def login_link_in(email, publisher)
+    html = (email.html_part || email).body.decoded
+    href = html[%r{https?://[^"'\s<>]*/publishers/#{publisher.id}\?[^"'\s<>]+}]
+    assert href, "expected a login link for #{publisher.id} in the email"
+    CGI.unescapeHTML(href)
+  end
+
   def request_login_email_uppercase_email(publisher:)
     perform_enqueued_jobs do
       params = {email: publisher.email.upcase}
@@ -391,8 +399,8 @@ class PublishersControllerTest < ActionDispatch::IntegrationTest
     end
     assert_not_nil(email)
 
-    url = publisher_url(publisher, confirm_email: publisher.pending_email, token: publisher.authentication_token)
-    get(url)
+    # Follow the signed link from the confirmation email itself.
+    get(login_link_in(email, publisher))
     publisher.reload
 
     # verify email changes after confirmation
@@ -451,8 +459,8 @@ class PublishersControllerTest < ActionDispatch::IntegrationTest
     end
     assert_not_nil(email)
 
-    url = publisher_url(publisher, confirm_email: publisher.pending_email, token: publisher.authentication_token)
-    get(url)
+    # Follow the signed link from the confirmation email itself.
+    get(login_link_in(email, publisher))
     publisher.reload
 
     # verify email changes after confirmation
@@ -460,6 +468,36 @@ class PublishersControllerTest < ActionDispatch::IntegrationTest
 
     # verify pending email is removed after confirmation
     assert_nil(publisher.pending_email)
+  end
+
+  test "a plain confirm_email appended to an ordinary login link does not confirm an address the publisher doesn't control" do
+    publisher = publishers(:default)
+    original_email = publisher.email
+    publisher.update!(pending_email: "someone-else@example.com")
+
+    # A normal login link (sent to the current address) with the pending address appended by hand.
+    token = PublisherTokenGenerator.new(publisher: publisher).perform
+    get(publisher_url(publisher, token: token, confirm_email: "someone-else@example.com"))
+
+    publisher.reload
+    assert_equal original_email, publisher.email
+    assert_nil publisher.pending_email
+  end
+
+  test "a genuine email-change confirmation cannot be reused with a different login link" do
+    publisher = publishers(:default)
+    original_email = publisher.email
+    publisher.update!(pending_email: "someone-else@example.com")
+
+    emailed_token = PublisherTokenGenerator.new(publisher: publisher).perform
+    confirmation = publisher.email_change_confirmation(emailed_token)
+    other_token = PublisherTokenGenerator.new(publisher: publisher).perform # e.g. a new login email to the old address
+
+    get(publisher_url(publisher, token: other_token, confirm_email: confirmation))
+
+    publisher.reload
+    assert_equal original_email, publisher.email
+    assert_nil publisher.pending_email
   end
 
   test "home redirects to 2FA prompt on first visit" do
