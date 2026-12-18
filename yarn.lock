@@ -3627,10 +3627,10 @@ for-each@^0.3.3, for-each@^0.3.5:
   dependencies:
     is-callable "^1.2.7"
 
-fork-ts-checker-webpack-plugin@9.2.3:
-  version "9.2.3"
-  resolved "https://registry.yarnpkg.com/fork-ts-checker-webpack-plugin/-/fork-ts-checker-webpack-plugin-9.2.3.tgz#7810bb51eda105b35d6cf9e311017c8402a59dd1"
-  integrity sha512-MPG77ZesIa1w/Y4860V8zNYWKafNp6zygsa8JlBL1t/pLKSwSWYOi03Ltn9erPL6A+bSjVRijEnQL3lIFFvucA==
+fork-ts-checker-webpack-plugin@9.2.4:
+  version "9.2.4"
+  resolved "https://registry.yarnpkg.com/fork-ts-checker-webpack-plugin/-/fork-ts-checker-webpack-plugin-9.2.4.tgz#2d1bcab21306657e2fdc264dbce9e178e49d1000"
+  integrity sha512-bhq4V95gba9DHj+3MFjBz9FB/Ifv2ATugVz0UH69rbEMXOspO521leyuA7lUNNaCv6ZIaZJBX7kKywiLKsFutw==
   dependencies:
     "@babel/code-frame" "^7.29.7"
     chalk "^4.1.2"
