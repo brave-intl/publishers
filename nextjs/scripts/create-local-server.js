@@ -29,7 +29,8 @@ const routeMatch = [
   ...nextAllowPageRoutes.map((r) => `/ja${r}`),
   ...nextAllowPageRoutes.map((r) => `/en${r}`),
   ...nextAllowPageRoutes,
-  '/_next/*splat'
+  '/_next/*splat',
+  '/__nextjs_*splat'
 ];
 
 app
