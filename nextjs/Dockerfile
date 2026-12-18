@@ -7,7 +7,7 @@ WORKDIR /app
 
 # needed for nala (@brave/leo)
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable
+RUN npm install --global corepack && corepack enable
 
 COPY package.json package-lock.json* ./
 RUN npm i
