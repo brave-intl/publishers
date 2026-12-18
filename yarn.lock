@@ -871,10 +871,10 @@
     "@babel/plugin-transform-modules-commonjs" "^8.1.5"
     "@babel/plugin-transform-typescript" "^8.1.8"
 
-"@babel/runtime@8.1.7":
-  version "8.1.7"
-  resolved "https://registry.yarnpkg.com/@babel/runtime/-/runtime-8.1.7.tgz#3035829537c3036a6d2702d768687d5ea502b395"
-  integrity sha512-x2lJOXFMNXl0gCy5Z94LBiqmnU/k4TavXkM1Qg9J73q+2il/uX2QBANgTN1mN5RwoonWeS+RmwjO5FaTSe3Sfw==
+"@babel/runtime@8.1.8":
+  version "8.1.8"
+  resolved "https://registry.yarnpkg.com/@babel/runtime/-/runtime-8.1.8.tgz#42567f02ee4aeb509a856d3b4d33c7070c487530"
+  integrity sha512-Ic76uDp4SBqEaSlti7RZxkC7ncrBzYlSVU3ZuSvvDqk2VKMjYBvFPuAYVLC8gXcky9Y4EBK6bLye4chPwLIyWQ==
 
 "@babel/runtime@^7.12.0", "@babel/runtime@^7.12.5", "@babel/runtime@^7.18.3", "@babel/runtime@^7.5.5", "@babel/runtime@^7.8.7":
   version "7.29.20"
