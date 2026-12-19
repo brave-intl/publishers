@@ -112,9 +112,6 @@ gem "rack-utf8_sanitizer"
 
 gem "rails-i18n", "~> 8.0"
 
-# I love captchas
-gem "recaptcha", "~> 5.21.0", require: "recaptcha/rails"
-
 # Cache with Redis
 gem "redis", "~> 6.0"
 # Redis-backed session store via the redis-store family (registers :redis_store).

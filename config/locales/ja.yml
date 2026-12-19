@@ -48,6 +48,9 @@ ja:
     get_started: さあ始めましょう
     instant_donation: チップ受付用バナー
     invalid_totp: 6桁のコードが誤っています。もう一度試してください。
+    totp_locked_out: コードの入力に複数回失敗しました。安全のため、15分ほど待ってから再度ログインしてください。
+    totp_rate_limited: 試行回数が多すぎます。1分ほど待ってからもう一度お試しください。
+    email_rate_limited: メールのリクエストが多すぎます。15分ほど待ってからもう一度お試しください。
     log_in: ログイン
     remove: 削除
     terms_of_service: 利用規約

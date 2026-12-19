@@ -86,7 +86,7 @@ class SiteChannelHostInspector < BaseService
     case error_response
     when RedirectError
       "too_many_redirects"
-    when Net::OpenTimeout
+    when Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout, Publishers::Fetch::DeadlineExceededError
       "timeout"
     when NotFoundError
       if url.include? ".well-known"
