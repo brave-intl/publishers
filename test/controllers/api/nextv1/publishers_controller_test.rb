@@ -48,6 +48,21 @@ class Api::Nextv1::PublishersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "new-address@example.com", publisher.reload.pending_email
   end
 
+  test "updates the signed-in publisher when the id is uppercase" do
+    update_publisher(publisher.id.upcase)
+
+    assert_response :ok
+    assert_equal "new-address@example.com", publisher.reload.pending_email
+  end
+
+  test "crypto address index accepts the signed-in publisher's id in any case" do
+    [publisher.id, publisher.id.upcase].each do |id|
+      get "/api/nextv1/publishers/#{id}/crypto_addresses", headers: {"HTTP_ACCEPT" => "application/json"}
+
+      assert_response :ok, "expected #{id} to be accepted"
+    end
+  end
+
   test "crypto address index rejects another publisher's id" do
     get "/api/nextv1/publishers/#{SecureRandom.uuid}/crypto_addresses", headers: {"HTTP_ACCEPT" => "application/json"}
 
