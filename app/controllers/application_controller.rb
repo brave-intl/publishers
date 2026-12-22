@@ -4,6 +4,7 @@ class ApplicationController < ActionController::Base
   require "error_handler"
   include ErrorHandler
   include ActiveAnalyticsConcern
+  include UuidPathParams
 
   protect_from_forgery prepend: true, with: :exception
 

@@ -23,6 +23,8 @@ class Api::Nextv1::PublishersController < Api::Nextv1::BaseController
   end
 
   def update
+    return head(:not_found) unless params[:id] == current_publisher.id
+
     # If user enters current email address delete the pending email attribute
     pending_email = update_params[:email]&.downcase
     pending_email = nil if update_params[:email] == current_publisher.email

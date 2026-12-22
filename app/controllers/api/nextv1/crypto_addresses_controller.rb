@@ -2,6 +2,8 @@ class Api::Nextv1::CryptoAddressesController < Api::Nextv1::BaseController
   include PublishersHelper
 
   def index
+    return head(:not_found) unless params[:publisher_id] == current_publisher.id
+
     @crypto_addresses = CryptoAddress.where(publisher_id: current_publisher.id)
     render(json: @crypto_addresses)
   end
