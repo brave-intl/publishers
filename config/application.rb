@@ -45,6 +45,8 @@ module Publishers
 
     config.active_storage.queues.analysis = :low
     config.active_storage.queues.purge = :low
+    # Attachments are served from the public CDN; the default routes include an unauthenticated direct-upload endpoint.
+    config.active_storage.draw_routes = false
     config.ssl_options = {redirect: {exclude: ->(request) { request.path =~ /health-check/ }}}
 
     # config.i18n.load_path += Dir[Rails.root.join('config', 'locales', '**', '*.{rb,yml}')]

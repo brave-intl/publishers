@@ -79,11 +79,6 @@
     },
     "errors": {
       "models": {
-        "invoice": {
-          "attributes": {
-            "date": "パートナーごとに一意である必要があります"
-          }
-        },
         "site_channel_details": {
           "attributes": {
             "brave_publisher_id": {

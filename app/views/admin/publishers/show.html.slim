@@ -26,10 +26,6 @@ hr
   .c-4.shadow-sm.bg-white.rounded.p-3.my-4
     = render partial: 'uphold'
 
-  -if @publisher.invoice?
-    .c-4.shadow-sm.bg-white.rounded.p-3.my-4
-      =render partial: "invoices", locals: { publisher: @publisher, limit:  params[:view_more].present? ? nil : 3 }
-
   .c-4.shadow-sm.bg-white.rounded.p-3.my-4
     h3.text-dark Channels
     #channels-section
