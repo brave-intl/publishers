@@ -1,18 +1,18 @@
 # Install dependencies only when needed
-FROM node:24-alpine AS deps
+FROM node:26-alpine AS deps
 # Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 # needed for nala (@brave/leo)
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable
+RUN npm install --global corepack && corepack enable
 
 COPY package.json package-lock.json* ./
 RUN npm i
 
 # Rebuild the source code only when needed
-FROM node:24-alpine AS builder
+FROM node:26-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -28,7 +28,7 @@ ENV NEXT_TELEMETRY_DISABLED 1
 RUN npm run build
 
 # Production image, copy all the files and run next
-#FROM node:20 AS runner
+#FROM node:26 AS runner
 #WORKDIR /app
 # RUN npm run build
 # ENV NODE_ENV production
