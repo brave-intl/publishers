@@ -3,6 +3,8 @@
 class ChannelTransferController < ApplicationController
   include ChannelsHelper
 
+  allow_non_uuid_path_params :token_id
+
   before_action :verify_token
 
   attr_reader :current_channel

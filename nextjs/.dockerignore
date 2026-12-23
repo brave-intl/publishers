@@ -1,0 +1,8 @@
+# The image installs its own dependencies and builds from scratch. Copying the host's node_modules or .next
+# over them (via `COPY . .`) mixes versions: e.g. host Next.js 16.4.6 JS with the image's 16.5.2 native binary,
+# which fails the build with "Failed to get external value".
+node_modules
+.next
+npm-debug.log*
+coverage
+.DS_Store

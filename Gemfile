@@ -26,7 +26,10 @@ gem "active_analytics"
 gem "activerecord-postgres_enum"
 
 # Use AWS gem for s3 uploads
-gem "aws-sdk-s3", "~> 1.247.0"
+gem "aws-sdk-s3", "~> 1.248.0"
+
+# Validates and re-encodes uploaded images (requires the libvips system library)
+gem "ruby-vips", "~> 2.3", require: false
 
 gem "bootstrap", "5.3.8"
 
@@ -46,7 +49,7 @@ gem "dnsruby", "~> 2.0", require: false
 gem "domain_name"
 
 # HTTP library wrapper
-gem "faraday", "2.15.1"
+gem "faraday", "2.16.0"
 gem "faraday-retry", "2.4.0"
 
 gem "ffi"

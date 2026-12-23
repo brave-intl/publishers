@@ -1,5 +1,6 @@
 'use client';
 
+import Alert from '@brave/leo/react/alert';
 import Button from '@brave/leo/react/button';
 import ProgressRing from '@brave/leo/react/progressRing';
 import Dropdown from '@brave/leo/react/dropdown';
@@ -39,6 +40,7 @@ export default function ContributionPage() {
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [noChannels, setNoChannels] = useState(false);
   const [publicNameError, setPublicNameError] = useState('');
+  const [saveError, setSaveError] = useState('');
   const [isPublicUrlModalOpen, setIsPublicUrlModalOpen] = useState(false);
   const [tempPublicUrl, setTempPublicUrl] = useState('');
   const [cooldownDays, setCooldownDays] = useState(0);
@@ -147,6 +149,7 @@ export default function ContributionPage() {
   }
 
   async function updateAttribute(body) {
+    setSaveError('');
     setToastMessage(t('contribution_pages.saving_toast'));
     const res = await apiRequest(
       `contribution_page/${channel.id}`,
@@ -154,8 +157,16 @@ export default function ContributionPage() {
       body,
     );
     if (res.errors) {
-      // for now public name errors are the only ones we're displaying
-      setPublicNameError(res.errors[0]['public_name'].join(', '));
+      setToastMessage('');
+      const error = res.errors[0];
+      // Upload rejections and generic failures arrive as a message string; model validation errors as { field: [messages] }.
+      if (typeof error === 'string') {
+        setSaveError(error);
+      } else if (error?.public_name) {
+        setPublicNameError(error.public_name.join(', '));
+      } else if (error) {
+        setSaveError(Object.values(error).flat().join(', '));
+      }
     } else {
       setChannel(res);
       await updateChannelAttributes(res);
@@ -408,6 +419,7 @@ export default function ContributionPage() {
                 {t('contribution_pages.public_url_note_2')}
               </div>
 
+              {saveError && <Alert className='mb-2'>{saveError}</Alert>}
               <div className='small-semibold pb-0.5 pl-0.5'>
                 {t('contribution_pages.avatar_cover_image')}
               </div>

@@ -5,6 +5,7 @@
 class Api::Nextv1::BaseController < ActionController::API
   include ActionController::Cookies
   include ActionController::RequestForgeryProtection
+  include UuidPathParams
 
   protect_from_forgery with: :exception
 

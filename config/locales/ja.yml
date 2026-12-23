@@ -73,9 +73,6 @@ ja:
         name: セキュリティーキーの名前
     errors:
       models:
-        invoice:
-          attributes:
-            date:  "パートナーごとに一意である必要があります"
         site_channel_details:
           attributes:
             brave_publisher_id:
@@ -196,14 +193,6 @@ ja:
       headline: 成功！
       body: アカウントで二要素認証が有効になっています
       close: 閉じる
-  partner_mailer:
-    shared:
-      salutation: こんにちは{name}さん、
-    invoice_file_added:
-      subject: "請求書に新しいドキュメントが追加されました"
-      body_html: |
-        <p>%{date}の請求書には新しいドキュメントが追加されました</p>下のボタンをクリックして、Brave Creatorsアカウントにログインしてください。 このメールには、一度しか使用できないプライベートログインが含まれています。
-      button: Brave Creatorsにログインする
   batch_mailer:
     update_to_rates:
       subject: リファラル報酬の変更 - ご確認ください
