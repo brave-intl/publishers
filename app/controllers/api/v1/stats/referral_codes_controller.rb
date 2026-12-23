@@ -1,6 +1,7 @@
 # typed: ignore
 
 class Api::V1::Stats::ReferralCodesController < Api::V1::StatsController
+  allow_non_uuid_path_params :id
   def index
     data = PromoRegistration.pluck(:referral_code)
     render(status: 200, json: data)

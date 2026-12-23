@@ -4,6 +4,7 @@ require "csv"
 
 module Admin
   class UpholdStatusReportsController < AdminController
+    allow_non_uuid_path_params :id
     def index
       @uphold_status_reports = UpholdStatusReport
         .group("(EXTRACT(YEAR FROM created_at))::integer")

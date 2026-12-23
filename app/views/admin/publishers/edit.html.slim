@@ -22,11 +22,6 @@
         .text-dark This feature disables uphold widgets.
       .form-group.border-bottom.pb-2
         label
-          = f.check_box UserFeatureFlags::INVOICE, {}, checked: @publisher.invoice?
-          = " Create invoices"
-        .text-dark Provides the ability to create invoices. Users will still be paid out the base balance that they are owed.
-      .form-group.border-bottom.pb-2
-        label
           = f.check_box UserFeatureFlags::MERCHANT, {}, checked: @publisher.merchant?
           = " Merchant Feature"
         .text-dark Enables the abililty to create API Keys to interact with SKUs

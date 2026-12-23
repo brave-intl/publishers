@@ -2,6 +2,7 @@
 
 module Publishers
   class KeysController < ApplicationController
+    allow_non_uuid_path_params :id, :key_id
     before_action :authenticate_publisher!
     before_action :authorize
 

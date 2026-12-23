@@ -3,6 +3,8 @@
 class Api::V1::TransactionsController < Api::BaseController
   class GetTransactionError < StandardError; end
 
+  allow_non_uuid_path_params :id
+
   def show
     channel = get_channel!(params[:channel])
     transaction = UpholdClient.transaction.find(
