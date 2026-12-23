@@ -15,7 +15,7 @@ class UuidPathParamsTest < ActionDispatch::IntegrationTest
   end
 
   class ExemptProbeController < ProbeController
-    allow_non_uuid_path_params :code
+    allow_non_uuid_path_params :code_id
   end
 
   UUID = "123e4567-e89b-12d3-a456-426614174000"
@@ -30,8 +30,8 @@ class UuidPathParamsTest < ActionDispatch::IntegrationTest
         get "/probe/:id", to: "uuid_path_params_test/probe#show"
         get "/probe/:parent_id/children/:id", to: "uuid_path_params_test/probe#show"
         get "/probe_codes/:code_id", to: "uuid_path_params_test/probe#show"
-        get "/exempt/:code", to: "uuid_path_params_test/exempt_probe#show"
-        get "/exempt/:code/items/:item_id", to: "uuid_path_params_test/exempt_probe#show"
+        get "/exempt/:code_id", to: "uuid_path_params_test/exempt_probe#show"
+        get "/exempt/:code_id/items/:item_id", to: "uuid_path_params_test/exempt_probe#show"
       end
       yield
     end
@@ -82,20 +82,27 @@ class UuidPathParamsTest < ActionDispatch::IntegrationTest
     assert ProbeController.ran
   end
 
-  test "allow_non_uuid_path_params exempts only the named params" do
+  test "allow_non_uuid_path_params lets a non-UUID exempt param reach the action" do
     with_probe_routes { get "/exempt/REFCODE" }
     assert_response :ok
     assert ProbeController.ran
 
     ProbeController.ran = false
+    with_probe_routes { get "/exempt/REFCODE/items/#{UUID}" }
+    assert_response :ok
+    assert ProbeController.ran
+  end
+
+  test "allow_non_uuid_path_params still checks params that aren't exempt" do
     with_probe_routes { get "/exempt/REFCODE/items/x" }
+
     assert_response :not_found
     refute ProbeController.ran
   end
 
   test "exemptions do not leak to the parent controller" do
     assert_empty ProbeController.non_uuid_path_params
-    assert_equal ["code"], ExemptProbeController.non_uuid_path_params
+    assert_equal ["code_id"], ExemptProbeController.non_uuid_path_params
   end
 
   test "every base controller applies the check" do
