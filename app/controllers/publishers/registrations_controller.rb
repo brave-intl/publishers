@@ -4,11 +4,17 @@ module Publishers
   class RegistrationsController < ApplicationController
     include PublishersHelper
 
-    # Number of requests to #create before we present a captcha.
-    THROTTLE_THRESHOLD_REGISTRATION = 3
-    THROTTLE_THRESHOLD_RESEND_AUTHENTICATION_EMAIL = 20
+    # Resending is unauthenticated and each call emails a fresh link (rotating the login token), so limit it per
+    # client IP and per target publisher.
+    RESEND_IP_LIMIT = 20
+    RESEND_PUBLISHER_LIMIT = 5
+    RESEND_LIMIT_PERIOD = 15.minutes
 
     before_action :require_unauthenticated_publisher
+    rate_limit to: RESEND_IP_LIMIT, within: RESEND_LIMIT_PERIOD, only: :resend_authentication_email, name: "ip",
+      with: -> { redirect_to(root_path, alert: t("shared.email_rate_limited")) }
+    rate_limit to: RESEND_PUBLISHER_LIMIT, within: RESEND_LIMIT_PERIOD, only: :resend_authentication_email, name: "publisher",
+      by: -> { params[:id].to_s }, with: -> { redirect_to(root_path, alert: t("shared.email_rate_limited")) }
 
     def expired_authentication_token
       @publisher = Publisher.where(id: params[:id]).first
@@ -51,47 +57,6 @@ module Publishers
       identifier, provider = email.split("@")
       identifier.tap { |x| x[range] = ("*" * x[range].length) }
       "#{identifier}@#{provider}"
-    end
-
-    def email_existing_publisher(publisher)
-      @publisher = publisher
-      @publisher_email = publisher.email
-      MailerServices::PublisherLoginLinkEmailer.new(publisher: @publisher).perform
-      flash.now[:notice] = t("publishers.registrations.create.email_already_active", email: @publisher_email)
-      respond_to do |format|
-        format.html { render :emailed_authentication_token }
-        format.json { head :ok }
-      end
-    end
-
-    def enforce_throttle(throttled:, path:)
-      @should_throttle = throttled
-      throttle_is_legit = @should_throttle ? verify_recaptcha(model: @publisher) : true
-      return if throttle_is_legit
-
-      Rails.logger.info("User has been throttled")
-      respond_to do |format|
-        format.html { redirect_to path, alert: t(".access_throttled") and return true }
-        format.json do
-          render json: {message: t(".access_throttled")}, status: :too_many_requests
-        end
-      end
-    end
-
-    # Level 1 throttling -- After the first two requests, ask user to
-    # submit a captcha. See rack-ttack.rb for throttle keys.
-    def manually_triggered_captcha?
-      params[:captcha].present?
-    end
-
-    def throttle_registration?
-      manually_triggered_captcha? ||
-        request.env.dig("rack.attack.throttle_data", "created-auth-tokens/ip", :count).to_i >= THROTTLE_THRESHOLD_REGISTRATION
-    end
-
-    def throttle_resend_authentication_email?
-      manually_triggered_captcha? ||
-        request.env.dig("rack.attack.throttle_data", "resend_authentication_email/publisher_id", :count).to_i >= THROTTLE_THRESHOLD_RESEND_AUTHENTICATION_EMAIL
     end
 
     # If an active session is present require users to explicitly sign out
