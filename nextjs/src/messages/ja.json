@@ -472,6 +472,17 @@
     "tryBraveBullet3": "マルチチェーンサポート",
     "tryBraveText": "まだEthereumやSolanaのウォレットがインストールされていないようです。まずあなたが使用するクリプトアドレスを作成しましょう。"
   },
+  "rejectTransfer": {
+    "pageTitle": "チャンネル移管の却下 - Brave Creators",
+    "title": "{channelName}チャンネルの移管を却下しますか？",
+    "body": "チャンネル{channelName}を別のBrave Creatorsアカウントに移管するリクエストがありました。心当たりがない場合は、移管を却下してチャンネルをご自身のアカウントに残してください。",
+    "button": "移管を却下する",
+    "successTitle": "{channelName}チャンネル移管はキャンセルされました",
+    "successBody": "チャンネル{channelName}を別のアカウントに移管するリクエストを却下しました。",
+    "invalid": "このリンクは無効か、有効期限が切れています。",
+    "error": "移管を却下できませんでした。もう一度お試しください。",
+    "goHome": "Brave Creatorsへ移動"
+  },
   "landingPages": {
     "nav": {
       "logoHref": "/",

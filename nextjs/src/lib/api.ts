@@ -1,5 +1,12 @@
 import axios from 'axios';
 
+// Exported so tests can observe redirects; jsdom's window.location can't be stubbed.
+export const navigation = {
+  redirectTo(url: string) {
+    window.location.replace(url);
+  },
+};
+
 export async function apiRequest(
   path: string,
   method: string = 'GET',
@@ -21,13 +28,13 @@ export async function apiRequest(
       (err.response && err.response.status === 403) ||
       err.response.status === 422
     ) {
-      window.location.replace('/log-in');
+      navigation.redirectTo('/log-in');
     } else if (err.response && err.response.status === 404) {
-      window.location.replace('/404');
+      navigation.redirectTo('/404');
     } else if (err.response && err.response.status === 302) {
       err.response.data &&
         err.response.data.location &&
-        window.location.replace(err.response.data.location);
+        navigation.redirectTo(err.response.data.location);
     } else {
       console.log(err);
     }

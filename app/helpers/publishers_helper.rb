@@ -5,6 +5,14 @@ module PublishersHelper
 
   PENNY = 0.01
 
+  # Next.js page (nextjs/src/app/[locale]/reject-transfer) that confirms before rejecting.
+  def reject_transfer_page_url(channel)
+    uri = URI(root_url)
+    uri.path = "/reject-transfer"
+    uri.query = {channel: channel.id, token: channel.contest_token}.to_query
+    uri.to_s
+  end
+
   def error_catcher
     yield
   rescue => e

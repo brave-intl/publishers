@@ -46,7 +46,8 @@ class PublisherMailerPreview < ActionMailer::Preview
 
   def channel_contested
     channel = Channel.first
-    channel.contest_token = ""
+    # Unsaved so previewing doesn't put a real channel into a contested state.
+    channel.contest_token = SecureRandom.hex(32)
     PublisherMailer.channel_contested(channel)
   end
 
