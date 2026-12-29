@@ -484,6 +484,17 @@
     "tryBraveBullet3": "Multi-chain support",
     "tryBraveText": "It looks like you don't have an Ethereum or Solana wallet installed yet. You'll need one to create and manage your crypto addresses."
   },
+  "rejectTransfer": {
+    "pageTitle": "Reject channel transfer - Brave Creators",
+    "title": "Reject the {channelName} channel transfer?",
+    "body": "Someone has requested to transfer the channel, {channelName}, to another Brave Creators account. If you didn't make this request, reject the transfer to keep the channel on your account.",
+    "button": "Reject transfer",
+    "successTitle": "The {channelName} channel transfer has been canceled",
+    "successBody": "You have rejected the request to transfer the channel, {channelName}, to another account.",
+    "invalid": "This link is invalid or has expired.",
+    "error": "The transfer could not be rejected. Please try again.",
+    "goHome": "Go to Brave Creators"
+  },
   "landingPages": {
     "nav": {
       "logoHref": "/",

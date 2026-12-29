@@ -67,7 +67,6 @@ Rails.application.routes.draw do
       patch :complete_signup
       post :create_new_untethered_referral_code
       get :choose_new_channel_type
-      get :reject_transfer_success
       get :security, to: "publishers/security#index"
       get :prompt_security, to: "publishers/security#prompt"
       get :settings, to: "publishers/settings#index"
@@ -92,9 +91,6 @@ Rails.application.routes.draw do
       get :cancel_add
       get :total_verified_count
       delete :destroy
-      resources :tokens, except: [:index, :create, :new, :show, :update, :destroy, :edit] do
-        get :reject_transfer, to: "channel_transfer#reject_transfer"
-      end
     end
   end
 
@@ -164,7 +160,9 @@ Rails.application.routes.draw do
           get :verification_status
           delete :destroy
           resources :tokens, except: [:index, :create, :new, :show, :update, :destroy, :edit] do
-            get :reject_transfer, to: "channel_transfer#reject_transfer"
+            # GET must stay read-only: the Next.js page behind the emailed link calls it on load.
+            get :reject_transfer, to: "channel_transfer#show"
+            post :reject_transfer, to: "channel_transfer#reject_transfer", as: nil
           end
         end
       end

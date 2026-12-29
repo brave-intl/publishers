@@ -188,7 +188,7 @@ class PublisherMailer < ApplicationMailer
     @publisher_name = @channel.publisher.name
     @email = @channel.publisher.email
 
-    @transfer_url = reject_transfer_success_publishers_url(channel_name: @channel_name)
+    @transfer_url = reject_transfer_page_url(@channel)
 
     mail_if_destination_exists(
       to: @email,

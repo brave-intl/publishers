@@ -80,7 +80,7 @@
         .channel-contested
           p = t "shared.channel_contested_by", time_until_transfer: time_until_transfer(channel.contested_by_channel),
                   verified_by_email: channel.contested_by_channel.publisher.email
-          a.reject_transfer href=token_reject_transfer_url(channel, channel.contest_token)
+          a.reject_transfer href=reject_transfer_page_url(channel)
             = t ".reject_transfer"
 script id="site-channel-ads-learn-more-modal" type="text/html"
   = render "site_channels/site_channel_ads_learn_more_modal"

@@ -24,6 +24,7 @@ const nextAllowPageRoutes = [
   '/c/*name',
   '/sign-up',
   '/log-in',
+  '/reject-transfer',
 ];
 const routeMatch = [
   ...nextAllowPageRoutes.map((r) => `/ja${r}`),
