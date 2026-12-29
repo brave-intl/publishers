@@ -57,10 +57,16 @@ module ActiveSupport
     setup do
       Rails.cache.clear
       unless @once
-        default_resolver = SsrfFilter::DEFAULT_RESOLVER
+        # Resolve offline: WebMock stubs the HTTP requests, and real DNS lookups for fixture domains can take
+        # minutes, which now trips Publishers::Fetch's overall deadline. IP literals still resolve to themselves.
         Kernel.silence_warnings do
           SsrfFilter.const_set(:DEFAULT_RESOLVER, lambda { |arg|
-            default_resolver[arg] + [::IPAddr.new("42.42.42.42")]
+            literal = begin
+              [::IPAddr.new(arg)]
+            rescue IPAddr::InvalidAddressError
+              []
+            end
+            literal + [::IPAddr.new("42.42.42.42")]
           })
         end
         @once = true

@@ -40,6 +40,30 @@ module Publishers
         end
       end
 
+      describe "when resends exceed the per-publisher limit" do
+        it "stops emailing that publisher, from any client IP" do
+          limit = Publishers::RegistrationsController::RESEND_PUBLISHER_LIMIT
+          limit.times { |i| post(resend_authentication_email_publishers_path, params: {id: id}, headers: {"REMOTE_ADDR" => "203.0.113.#{i + 1}"}) }
+
+          assert_no_enqueued_emails do
+            post(resend_authentication_email_publishers_path, params: {id: id}, headers: {"REMOTE_ADDR" => "203.0.113.200"})
+          end
+          assert_equal "/", URI(response.location).path
+          assert_equal I18n.t("shared.email_rate_limited"), flash[:alert]
+        end
+      end
+
+      describe "when one client exceeds the per-IP limit" do
+        it "stops resending for that client" do
+          Publishers::RegistrationsController::RESEND_IP_LIMIT.times do
+            post(resend_authentication_email_publishers_path, params: {id: SecureRandom.uuid}) rescue ActiveRecord::RecordNotFound
+          end
+
+          assert_no_enqueued_emails { subject }
+          assert_equal I18n.t("shared.email_rate_limited"), flash[:alert]
+        end
+      end
+
       describe "when the user is not present" do
         let(:id) { nil }
 

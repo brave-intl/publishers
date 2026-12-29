@@ -21,9 +21,6 @@
                   = d.check_box(:ads_enabled, checked: false, class: 'checkbox')
                   span#label = t(".ads_enable_question")
                   = link_to(t(".learn_more"), '#', data: { "js-confirm-with-modal": "site-channel-ads-learn-more-modal" }, id: "site-channel-ads-learn-more-button")
-              - if @should_throttle
-                .form-group
-                  = recaptcha_tags
             = f.submit( \
               t("shared.continue"), \
               class: "btn btn-block btn-primary" \

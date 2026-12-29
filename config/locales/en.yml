@@ -51,6 +51,9 @@ en:
     get_started: Get Started
     instant_donation: Contribution Banner
     invalid_totp: Invalid 6-digit code. Please try again.
+    totp_locked_out: Too many incorrect codes. For your security, please wait 15 minutes and sign in again.
+    totp_rate_limited: Too many attempts. Please wait a minute and try again.
+    email_rate_limited: Too many emails requested. Please wait 15 minutes and try again.
     log_in: Log In
     remove: Remove
     terms_of_service: Terms of Service
