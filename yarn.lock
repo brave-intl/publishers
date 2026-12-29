@@ -4035,11 +4035,12 @@ intl-messageformat@12.2.1:
     "@formatjs/fast-memoize" "3.1.8"
     "@formatjs/icu-messageformat-parser" "3.5.23"
 
-is-accessor-descriptor@3.0.6:
-  version "3.0.6"
-  resolved "https://registry.yarnpkg.com/is-accessor-descriptor/-/is-accessor-descriptor-3.0.6.tgz#a7b46dd026f5aa4655fdf984bfe067a4a7a08573"
-  integrity sha512-NRjYFqaLR7SICguQeLhb/V5Us13XfwQm3MG5VuvP12aqOzBLKPkxX228OEDO2WNbc8snlcRq7Fu+ALxyeWrrew==
+is-accessor-descriptor@3.0.7:
+  version "3.0.7"
+  resolved "https://registry.yarnpkg.com/is-accessor-descriptor/-/is-accessor-descriptor-3.0.7.tgz#386c4a46243474a7937d7ea34920ce7a016cd9eb"
+  integrity sha512-haUKDZBPcmEC/oMLU15BHxxTCodyJoo1Eb9WvvU7SazyXxGlstjt/01NhRnKQH/DOA3pIVZ04QL4hdQTwyt9tA==
   dependencies:
+    get-proto "^1.0.1"
     gopd "^1.2.0"
     hasown "^2.0.4"
 
