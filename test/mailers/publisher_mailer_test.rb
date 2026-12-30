@@ -64,9 +64,10 @@ class PublisherMailerTest < ActionMailer::TestCase
   end
 
   test "channel contested" do
-    channel = channels(:gemini_completed_website)
+    channel = channels(:fraudulently_verified_site)
     publisher = channel.publisher
-    email = PublisherMailer.channel_contested(channel)
+    Channels::ContestChannel.new(channel: channel, contested_by: channels(:locked_out_site)).perform
+    email = PublisherMailer.channel_contested(channel.reload)
 
     assert_emails 1 do
       email.deliver_now
@@ -74,5 +75,8 @@ class PublisherMailerTest < ActionMailer::TestCase
 
     assert_equal ["brave-publishers@localhost.local"], email.from
     assert_equal [publisher.email], email.to
+    query = {channel: channel.id, token: channel.contest_token}.to_query
+    reject_url = "http://#{ActionMailer::Base.default_url_options[:host]}/reject-transfer?#{query}"
+    assert_includes email.html_part.body.decoded, ERB::Util.html_escape(reject_url)
   end
 end
